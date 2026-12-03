@@ -148,7 +148,7 @@
       </div>
       <div class="fld">
         <label>躉繳目標保險費（元）</label>
-        <input id="prem" type="number" value="300000" step="10000">
+        <input id="prem" class="money" type="text" inputmode="numeric" autocomplete="off" value="300,000">
         <div class="hint">目標保費最低 300,000 元；未達 244 萬每月加收 100 元管理費</div>
       </div>
       <div class="fld">
@@ -214,6 +214,26 @@
 </div>
 
 <script>
+// ===== 金額輸入框：自動加千分位逗號（4000000 → 4,000,000），算的時候把逗號拿掉 =====
+function numv(id){ return +String(document.getElementById(id).value).replace(/[^0-9.\-]/g,'') || 0; }
+function moneyFmt(el){
+  const old=el.value, pos=el.selectionStart==null?old.length:el.selectionStart;
+  const digitsLeft=old.slice(0,pos).replace(/[^0-9]/g,'').length;
+  const raw=old.replace(/[^0-9]/g,'');
+  const nv=raw===''?'':(+raw).toLocaleString('en-US');
+  if(nv===old) return;
+  el.value=nv;
+  let p=0,c=0; while(p<nv.length&&c<digitsLeft){ if(/[0-9]/.test(nv[p])) c++; p++; }
+  try{ if(document.activeElement===el) el.setSelectionRange(p,p); }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('input.money').forEach(el=>{
+    moneyFmt(el);
+    el.addEventListener('input',()=>moneyFmt(el),true);
+  });
+});
+</script>
+<script>
 const SURRENDER={1:0.13,2:0.11,3:0.10,4:0.04};   // 其餘年度 0
 const MGMT={1:0.0026,2:0.0025,3:0.0024};          // 其餘年度 0
 const FIXED_FEE=100;                               // 每月固定保單管理費（新臺幣）
@@ -276,7 +296,7 @@ function feeCell(mgmt,val){
 
 function run(){
   const age=+document.getElementById('age').value;
-  const prem=+document.getElementById('prem').value;
+  const prem=numv('prem');
   let start=+document.getElementById('startage').value;
   const rA=(+document.getElementById('rA').value)/100;   // 使用者輸入 %（如 6 → 0.06）
   const rB=(+document.getElementById('rB').value)/100;
